@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Workout Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-elevated: #020617;
+      --card: #020617;
+      --accent: #22c55e;
+      --accent-soft: rgba(34,197,94,0.08);
+      --accent-strong: rgba(34,197,94,0.25);
+      --accent-text: #16a34a;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border-subtle: #1f2937;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 45%, #020617 100%);
+      color: var(--text);
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      padding-bottom: 72px; /* for bottom nav */
+    }
+
+    header {
+      padding: 12px 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+      background: linear-gradient(to bottom, rgba(15,23,42,0.96), rgba(15,23,42,0.75), transparent);
+    }
+
+    .app-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .app-title h1 {
+      font-size: 20px;
+      margin: 0;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .app-title span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill-badge {
+      border-radius: 999px;
+      border: 1px solid var(--accent-strong);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      padding: 4px 10px;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(34,197,94,0.35);
+    }
+
+    main {
+      flex: 1;
+      padding: 0 12px 16px;
+    }
+
+    /* Routine tabs */
+    .routine-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 0 4px 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .routine-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .routine-tab {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15,23,42,0.9);
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .routine-tab.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(34,197,94,0.25), rgba(16,185,129,0.18));
+      color: #ecfdf5;
+      box-shadow: 0 6px 18px rgba(34,197,94,0.45);
+    }
+
+    .routine-tab-count {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.75);
+      color: var(--muted);
+    }
+
+    /* Section title */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 4px 8px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .section-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Exercise list */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      border-radius: 16px;
+      padding: 10px 12px;
+      background: radial-gradient(circle at top left, rgba(148,163,184,0.24), transparent 45%),
+                  radial-gradient(circle at bottom right, rgba(15,23,42,0.95), #020617 55%);
+      border: 1px solid rgba(15,23,42,0.9);
+      box-shadow: 0 10px 30px rgba(15,23,42,0.85);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(251,191,36,0.05), transparent 50%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .card-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(31,41,55,0.9);
+      color: var(--muted);
+    }
+
+    .card-meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-metric {
+      font-size: 13px;
+      color: #f9fafb;
+      font-weight: 500;
+    }
+
+    .card-metric span {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    .chevron {
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    /* Empty states */
+    .empty-state {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(15,23,42,0.95);
+      border: 1px dashed rgba(55,65,81,0.9);
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .empty-state strong {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: max(16px, calc((100vw - 480px) / 2 + 16px));
+      bottom: 80px;
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 20% 0, #bbf7d0, #22c55e);
+      box-shadow:
+        0 20px 45px rgba(22,163,74,0.75),
+        0 0 0 1px rgba(15,23,42,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      color: #022c22;
+      font-size: 28px;
+      cursor: pointer;
+      z-index: 50;
+    }
+
+    .fab:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow:
+        0 10px 26px rgba(22,163,74,0.7),
+        0 0 0 1px rgba(15,23,42,0.9);
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      inset-x: 0;
+      bottom: 0;
+      z-index: 40;
+      background: radial-gradient(circle at top, rgba(30,64,175,0.1), rgba(15,23,42,0.98) 40%, #020617);
+      border-top: 1px solid rgba(15,23,42,0.9);
+      backdrop-filter: blur(14px);
+    }
+
+    .bottom-nav-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 6px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-item {
+      flex: 1;
+      border-radius: 999px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .nav-item span.icon {
+      font-size: 16px;
+    }
+
+    .nav-item.active {
+      background: rgba(15,23,42,0.9);
+      border-color: rgba(55,65,81,0.9);
+      color: #e5e7eb;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.8);
+    }
+
+    .nav-item.active span.icon {
+      color: var(--accent);
+    }
+
+    /* Exercise detail sheet */
+    .sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .sheet.visible {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.1), rgba(15,23,42,0.85));
+      backdrop-filter: blur(18px);
+    }
+
+    .sheet-body {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 24px 24px 0 0;
+      background: linear-gradient(to top, #020617, #020617);
+      border: 1px solid rgba(31,41,55,0.95);
+      box-shadow:
+        0 -20px 40px rgba(15,23,42,0.9),
+        0 0 0 1px rgba(15,23,42,1);
+      padding: 12px 16px 24px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: #1f2937;
+      margin: 0 auto 8px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .sheet-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sheet-title h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .sheet-title span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sheet-close {
+      border-radius: 999px;
+      border: 1px solid rgba(31,41,55,0.9);
+      background: rgba(15,23,42,0.9);
+      padding: 6px 10px;
+      color: var(--muted);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .sheet-section {
+      margin-bottom: 12px;
+    }
+
+    .sheet-section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    /* YouTube + chart layout */
+    .media-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 380px) {
+      .media-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .youtube-wrapper, .chart-wrapper {
+      border-radius: 16px;
+      background: radial-gradient(circle at 0 0, rgba(125,211,252,0.12), rgba(15,23,42,0.96));
+      border: 1px solid rgba(30,64,175,0.8);
+      padding: 6px;
+    }
+
+    .youtube-wrapper-inner {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #020617;
+      aspect-ratio: 16 / 9;
+    }
+
+    .youtube-placeholder {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px;
+    }
+
+    .chart-wrapper canvas {
+      width: 100%;
+      height: 140px;
+    }
+
+    .chart-caption {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Form */
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    input, select {
+      width: 100%;
+      border-radius: 11px;
+      border: 1px solid rgba(31,41,55,1);
+      padding: 8px 10px;
+      font-size: 14px;
+      background: rgba(15,23,42,0.95);
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(34,197,94,0.35);
+    }
+
+    .btn {
+      border-radius: 11px;
+      border: none;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(to right, #22c55e, #16a34a);
+      color: #022c22;
+      box-shadow: 0 8px 24px rgba(16,185,129,0.65);
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: rgba(15,23,42,0.9);
+      color: var(--muted);
+      border: 1px solid rgba(31,41,55,0.9);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    /* Sets list in sheet */
+    .set-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .set-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(31,41,55,0.95);
+      font-size: 12px;
+    }
+
+    .set-row-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .set-index {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.2);
+      color: #bbf7d0;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .set-weight {
+      font-size: 13px;
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    .set-weight span {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .set-reps {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .set-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* History page */
+    .history-group {
+      margin-bottom: 12px;
+    }
+
+    .history-date {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      margin: 4px 4px 6px;
+    }
+
+    .history-card {
+      border-radius: 13px;
+      padding: 8px 10px;
+      background: rgba(15,23,42,0.96);
+      border: 1px solid rgba(31,41,55,0.95);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-exercise {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .history-meta {
+      color: var(--muted);
+    }
+
+    .history-chip {
+      border-radius: 999px;
+      background: rgba(34,197,94,0.16);
+      color: #bbf7d0;
+      padding: 3px 8px;
+      font-size: 11px;
+      align-self: center;
+    }
+
+    /* Add exercise sheet */
+    .sheet-body.narrow {
+      max-height: 80vh;
+    }
+
+    .stack-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="app-title">
+      <h1>Workout Tracker</h1>
+      <span>Log sets • Watch demos • Track progress</span>
+    </div>
+    <div class="pill-badge">
+      <span class="pill-dot"></span>
+      <span>Strength phase · v1</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Routine tabs -->
+    <div id="workouts-view">
+      <div class="routine-tabs" id="routineTabs"></div>
+
+      <div class="section-header">
+        <div>
+          <h2>Exercises</h2>
+          <div class="section-subtitle" id="routineSubtitle"></div>
+        </div>
+      </div>
+
+      <div id="exerciseList" class="card-list"></div>
+      <div id="workoutEmpty" class="empty-state" style="display:none;">
+        <strong>No exercises yet.</strong><br>
+        Tap the green + button to add your first exercise to this routine.
+      </div>
+    </div>
+
+    <div id="history-view" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h2>History</h2>
+          <div class="section-subtitle">All sets you’ve logged, grouped by day.</div>
+        </div>
+      </div>
+      <div id="historyList"></div>
+      <div id="historyEmpty" class="empty-state" style="display:none;">
+        <strong>No history yet.</strong><br>
+        Start a workout, log a few sets and they’ll show up here.
+      </div>
+    </div>
+  </main>
+
+  <!-- FAB -->
+  <button class="fab" id="fabBtn" title="Add exercise">+</button>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-tab="workouts">
+        <span class="icon">🏋️‍♂️</span>
+        <span>Workouts</span>
+      </button>
+      <button class="nav-item" data-tab="history">
+        <span class="icon">📜</span>
+        <span>History</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Exercise detail sheet -->
+<div class="sheet" id="exerciseSheet">
+  <div class="sheet-backdrop"></div>
+  <div class="sheet-body">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">
+        <h2 id="sheetExerciseName"></h2>
+        <span id="sheetRoutineName"></span>
+      </div>
+      <button class="sheet-close" id="closeExerciseSheet">
+        ⟵ Back
+      </button>
+    </div>
+
+    <div class="sheet-section">
+      <div class="sheet-section-title">Visual & trend</div>
+      <div class="media-row">
+        <div class="youtube-wrapper">
+          <div class="sheet-section-title" style="margin-bottom:2px;">YouTube demo</div>
+          <div class="youtube-wrapper-inner" id="youtubeContainer">
+            <div class="youtube-placeholder">
+              Add a YouTube URL to this exercise to see a demo here.
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <div class="sheet-section-title" style="margin-bottom:2px;">Progress (kg)</div>
+          <canvas id="exerciseChart"></canvas>
+          <div class="chart-caption" id="chartCaption">
+            Log sets to see your weight trend over time.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-section">
+      <div class="sheet-section-title">Log a set</div>
+      <form id="setForm">
+        <div class="form-row">
+          <div>
+            <label for="weightInput">Weight (kg)</label>
+            <input type="number" id="weightInput" inputmode="decimal" step="0.5" placeholder="e.g. 60" required />
+          </div>
+          <div>
+            <label for="repsInput">Reps</label>
+            <input type="number" id="repsInput" inputmode="numeric" step="1" placeholder="8" required />
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button type="submit" class="btn btn-primary">Add</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="sheet-section">
+      <div class="sheet-section-title">Recent sets</div>
+      <div id="setList" class="set-list"></div>
+      <div id="setEmpty" class="empty-state" style="margin-top:6px;display:none;">
+        <strong>No sets logged.</strong><br>
+        Enter weight + reps above and hit Add to start tracking.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add exercise sheet -->
+<div class="sheet" id="addExerciseSheet">
+  <div class="sheet-backdrop"></div>
+  <div class="sheet-body narrow">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">
+        <h2>Add exercise</h2>
+        <span>Create a custom movement and assign it to a routine.</span>
+      </div>
+      <button class="sheet-close" id="closeAddExerciseSheet">Cancel</button>
+    </div>
+
+    <form id="addExerciseForm" class="stack-vertical">
+      <div>
+        <label for="newExerciseName">Exercise name</label>
+        <input id="newExerciseName" placeholder="e.g. Flat Barbell Bench Press" required />
+      </div>
+      <div>
+        <label for="newExerciseRoutine">Routine</label>
+        <select id="newExerciseRoutine"></select>
+      </div>
+      <div>
+        <label for="newExerciseYoutube">YouTube URL (optional)</label>
+        <input id="newExerciseYoutube" placeholder="https://www.youtube.com/watch?v=..." />
+        <div class="hint">
+          Any standard YouTube link is fine (watch, share, or youtu.be). The app extracts the video ID automatically.
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save exercise</button>
+    </form>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+(function() {
+  const STORAGE_KEY = "workoutTrackerData_v1";
+
+  let state = {
+    routines: [],
+    exercises: [],
+    sets: [],
+    currentRoutineId: null,
+    currentMainTab: "workouts",
+    currentExerciseId: null
+  };
+
+  let chartInstance = null;
+
+  function loadData() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        state = Object.assign(state, JSON.parse(raw));
+        // If there are no routines for some reason, fall back to defaults:
+        if (!state.routines || state.routines.length === 0) {
+          seedDefaults();
+        }
+      } catch (e) {
+        console.error("Failed to parse saved data, seeding defaults.", e);
+        seedDefaults();
+      }
+    } else {
+      seedDefaults();
+    }
+
+    if (!state.currentRoutineId && state.routines.length) {
+      state.currentRoutineId = state.routines[0].id;
+    }
+  }
+
+  function seedDefaults() {
+    const routines = [
+      { id: "push", name: "Push Day" },
+      { id: "pull", name: "Pull Day" },
+      { id: "legs", name: "Leg Day" }
+    ];
+    const exercises = [
+      {
+        id: "bench_press",
+        name: "Barbell Bench Press",
+        routineId: "push",
+        youtubeUrl: "https://www.youtube.com/watch?v=rT7DgCr-3pg"
+      },
+      {
+        id: "ohp",
+        name: "Overhead Press",
+        routineId: "push",
+        youtubeUrl: "https://www.youtube.com/watch?v=qEwKCR5JCog"
+      },
+      {
+        id: "barbell_row",
+        name: "Barbell Row",
+        routineId: "pull",
+        youtubeUrl: "https://www.youtube.com/watch?v=MEaY9dZhcZ4"
+      },
+      {
+        id: "lat_pulldown",
+        name: "Lat Pulldown",
+        routineId: "pull",
+        youtubeUrl: "https://www.youtube.com/watch?v=CAwf7n6Luuc"
+      },
+      {
+        id: "back_squat",
+        name: "Back Squat",
+        routineId: "legs",
+        youtubeUrl: "https://www.youtube.com/watch?v=ultWZbUMPL8"
+      },
+      {
+        id: "rdl",
+        name: "Romanian Deadlift",
+        routineId: "legs",
+        youtubeUrl: "https://www.youtube.com/watch?v=2SHsk9AzdjA"
+      }
+    ];
+    const sets = [];
+    state = {
+      routines,
+      exercises,
+      sets,
+      currentRoutineId: routines[0].id,
+      currentMainTab: "workouts",
+      currentExerciseId: null
+    };
+    saveData();
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // Utilities
+  function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric"
+    });
+  }
+
+  function formatTime(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function dateKey(dateStr) {
+    const d = new Date(dateStr);
+    return d.toISOString().slice(0,10);
+  }
+
+  function getExerciseById(id) {
+    return state.exercises.find(e => e.id === id);
+  }
+
+  function getRoutineById(id) {
+    return state.routines.find(r => r.id === id);
+  }
+
+  function computeExerciseStats(exerciseId) {
+    const sets = state.sets.filter(s => s.exerciseId === exerciseId);
+    if (sets.length === 0) return null;
+    const maxWeight = Math.max(...sets.map(s => s.weight));
+    const totalSets = sets.length;
+    const last = sets[sets.length - 1];
+    return { maxWeight, totalSets, last };
+  }
+
+  function parseYouTubeId(url) {
+    if (!url) return null;
+    try {
+      const shortMatch = url.match(/^https?:\/\/youtu\.be\/([^?]+)/);
+      if (shortMatch) return shortMatch[1];
+
+      const watchMatch = url.match(/[?&]v=([^&]+)/);
+      if (watchMatch) return watchMatch[1];
+
+      const embedMatch = url.match(/\/embed\/([^?]+)/);
+      if (embedMatch) return embedMatch[1];
+
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Rendering
+  function renderRoutineTabs() {
+    const container = document.getElementById("routineTabs");
+    container.innerHTML = "";
+
+    state.routines.forEach(routine => {
+      const count = state.exercises.filter(e => e.routineId === routine.id).length;
+      const tab = document.createElement("button");
+      tab.className = "routine-tab" + (state.currentRoutineId === routine.id ? " active" : "");
+      tab.dataset.id = routine.id;
+      tab.innerHTML = `
+        <span>${routine.name}</span>
+        <span class="routine-tab-count">${count}</span>
+      `;
+      tab.addEventListener("click", () => {
+        state.currentRoutineId = routine.id;
+        saveData();
+        renderRoutineTabs();
+        renderExerciseList();
+      });
+      container.appendChild(tab);
+    });
+  }
+
+  function renderExerciseList() {
+    const list = document.getElementById("exerciseList");
+    const empty = document.getElementById("workoutEmpty");
+    const subtitle = document.getElementById("routineSubtitle");
+
+    const routine = getRoutineById(state.currentRoutineId);
+    subtitle.textContent = routine ? `${routine.name} · Tap an exercise to log sets` : "";
+
+    const exercises = state.exercises.filter(e => e.routineId === state.currentRoutineId);
+    list.innerHTML = "";
+
+    if (exercises.length === 0) {
+      empty.style.display = "block";
+      return;
+    } else {
+      empty.style.display = "none";
+    }
+
+    exercises.forEach(ex => {
+      const stats = computeExerciseStats(ex.id);
+      const card = document.createElement("div");
+      card.className = "card";
+
+      let metricText = "No sets yet";
+      if (stats) {
+        metricText = `${stats.maxWeight} kg`;
+      }
+
+      const videoId = parseYouTubeId(ex.youtubeUrl);
+      const hasVideo = !!videoId;
+
+      card.innerHTML = `
+        <div class="card-main">
+          <div>
+            <div class="card-title">
+              ${ex.name}
+              ${hasVideo ? `<span class="card-tag">▶ Demo</span>` : ""}
+            </div>
+            <div class="card-meta">
+              <span class="card-metric">${metricText}<span>${stats ? " best" : ""}</span></span>
+              ${
+                stats
+                  ? `<span>${stats.totalSets} sets · Last ${formatDate(stats.last.dateTime)}</span>`
+                  : `<span>Tap to start tracking</span>`
+              }
+            </div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+      `;
+
+      card.addEventListener("click", () => openExerciseSheet(ex.id));
+      list.appendChild(card);
+    });
+  }
+
+  function renderHistory() {
+    const container = document.getElementById("historyList");
+    const empty = document.getElementById("historyEmpty");
+    container.innerHTML = "";
+
+    if (state.sets.length === 0) {
+      empty.style.display = "block";
+      return;
+    } else {
+      empty.style.display = "none";
+    }
+
+    // Group sets by date key
+    const groups = {};
+    state.sets.forEach(s => {
+      const key = dateKey(s.dateTime);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(s);
+    });
+
+    // Sort dates descending
+    const dateKeys = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+
+    dateKeys.forEach(dk => {
+      const groupSets = groups[dk].slice().sort((a,b) => new Date(b.dateTime) - new Date(a.dateTime));
+      const groupDiv = document.createElement("div");
+      groupDiv.className = "history-group";
+
+      const firstSet = groupSets[0];
+      const dateLabel = formatDate(firstSet.dateTime);
+
+      const dateEl = document.createElement("div");
+      dateEl.className = "history-date";
+      dateEl.textContent = dateLabel.toUpperCase();
+      groupDiv.appendChild(dateEl);
+
+      groupSets.forEach(s => {
+        const ex = getExerciseById(s.exerciseId);
+        if (!ex) return;
+        const routine = getRoutineById(ex.routineId);
+        const card = document.createElement("div");
+        card.className = "history-card";
+        card.innerHTML = `
+          <div class="history-main">
+            <div class="history-exercise">${ex.name}</div>
+            <div class="history-meta">
+              ${routine ? routine.name + " · " : ""}${formatTime(s.dateTime)}
+            </div>
+          </div>
+          <div class="history-chip">
+            ${s.weight} kg × ${s.reps}
+          </div>
+        `;
+        groupDiv.appendChild(card);
+      });
+
+      container.appendChild(groupDiv);
+    });
+  }
+
+  // Exercise detail sheet
+  const exerciseSheet = document.getElementById("exerciseSheet");
+  const addExerciseSheet = document.getElementById("addExerciseSheet");
+
+  function openExerciseSheet(exerciseId) {
+    state.currentExerciseId = exerciseId;
+    saveData();
+    const ex = getExerciseById(exerciseId);
+    const routine = getRoutineById(ex.routineId);
+    document.getElementById("sheetExerciseName").textContent = ex.name;
+    document.getElementById("sheetRoutineName").textContent = routine ? routine.name : "";
+
+    renderYoutube(ex);
+    renderSetList();
+    renderChart();
+    exerciseSheet.classList.add("visible");
+  }
+
+  function closeExerciseSheet() {
+    state.currentExerciseId = null;
+    saveData();
+    exerciseSheet.classList.remove("visible");
+  }
+
+  function renderYoutube(ex) {
+    const container = document.getElementById("youtubeContainer");
+    const videoId = parseYouTubeId(ex.youtubeUrl);
+    if (!videoId) {
+      container.innerHTML = `
+        <div class="youtube-placeholder">
+          No video set for this exercise yet.<br>
+          You can edit this exercise later to attach a YouTube demo.
+        </div>
+      `;
+      return;
+    }
+    container.innerHTML = `
+      <iframe
+        src="https://www.youtube.com/embed/${videoId}"
+        title="YouTube video player"
+        frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen
+        style="width:100%;height:100%;border:0;">
+      </iframe>
+    `;
+  }
+
+  function renderSetList() {
+    const container = document.getElementById("setList");
+    const empty = document.getElementById("setEmpty");
+    const exId = state.currentExerciseId;
+    if (!exId) return;
+
+    const sets = state.sets.filter(s => s.exerciseId === exId).sort((a,b) => new Date(b.dateTime) - new Date(a.dateTime));
+
+    container.innerHTML = "";
+    if (sets.length === 0) {
+      empty.style.display = "block";
+      return;
+    } else {
+      empty.style.display = "none";
+    }
+
+    sets.slice(0, 20).forEach((s, idx) => {
+      const row = document.createElement("div");
+      row.className = "set-row";
+      row.innerHTML = `
+        <div class="set-row-main">
+          <div class="set-index">${sets.length - idx}</div>
+          <div>
+            <div class="set-weight">
+              ${s.weight} kg<span> × ${s.reps} reps</span>
+            </div>
+            <div class="set-reps">${formatDate(s.dateTime)} · ${formatTime(s.dateTime)}</div>
+          </div>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function renderChart() {
+    const exId = state.currentExerciseId;
+    if (!exId) return;
+    const allSets = state.sets.filter(s => s.exerciseId === exId)
+      .sort((a,b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+    const ctx = document.getElementById("exerciseChart").getContext("2d");
+    const caption = document.getElementById("chartCaption");
+
+    if (chartInstance) {
+      chartInstance.destroy();
+      chartInstance = null;
+    }
+
+    if (allSets.length === 0) {
+      caption.textContent = "Log sets to see your weight trend over time.";
+      return;
+    }
+
+    const labels = allSets.map(s => formatDate(s.dateTime));
+    const data = allSets.map(s => s.weight);
+
+    caption.textContent = `Showing ${allSets.length} logged set${allSets.length > 1 ? "s" : ""}.`;
+
+    chartInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [{
+          label: "Weight (kg)",
+          data,
+          tension: 0.35,
+          fill: false,
+          borderWidth: 2,
+          pointRadius: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            ticks: { maxRotation: 0, autoSkip: true },
+            grid: { display: false }
+          },
+          y: {
+            beginAtZero: false,
+            grid: { color: "rgba(55,65,81,0.4)" }
+          }
+        }
+      }
+    });
+  }
+
+  // Add Exercise sheet
+  function openAddExerciseSheet() {
+    const sel = document.getElementById("newExerciseRoutine");
+    sel.innerHTML = "";
+    state.routines.forEach(r => {
+      const opt = document.createElement("option");
+      opt.value = r.id;
+      opt.textContent = r.name;
+      sel.appendChild(opt);
+    });
+    if (state.currentRoutineId) {
+      sel.value = state.currentRoutineId;
+    }
+    addExerciseSheet.classList.add("visible");
+  }
+
+  function closeAddExerciseSheet() {
+    addExerciseSheet.classList.remove("visible");
+    document.getElementById("addExerciseForm").reset();
+  }
+
+  // Event wiring
+  function initEvents() {
+    document.getElementById("fabBtn").addEventListener("click", openAddExerciseSheet);
+
+    // Bottom nav
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        state.currentMainTab = tab;
+        saveData();
+        setMainTab(tab);
+      });
+    });
+
+    // Close sheets
+    document.getElementById("closeExerciseSheet").addEventListener("click", closeExerciseSheet);
+    document.getElementById("exerciseSheet").querySelector(".sheet-backdrop")
+      .addEventListener("click", closeExerciseSheet);
+
+    document.getElementById("closeAddExerciseSheet").addEventListener("click", closeAddExerciseSheet);
+    document.getElementById("addExerciseSheet").querySelector(".sheet-backdrop")
+      .addEventListener("click", closeAddExerciseSheet);
+
+    // Add set
+    document.getElementById("setForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const weightInput = document.getElementById("weightInput");
+      const repsInput = document.getElementById("repsInput");
+      const weight = parseFloat(weightInput.value);
+      const reps = parseInt(repsInput.value, 10);
+
+      if (!state.currentExerciseId || isNaN(weight) || isNaN(reps)) return;
+
+      state.sets.push({
+        id: "set_" + Date.now() + "_" + Math.random().toString(16).slice(2),
+        exerciseId: state.currentExerciseId,
+        weight,
+        reps,
+        dateTime: new Date().toISOString()
+      });
+
+      saveData();
+      weightInput.value = "";
+      repsInput.value = "";
+      renderSetList();
+      renderChart();
+      renderExerciseList();
+      renderHistory();
+    });
+
+    // Add exercise
+    document.getElementById("addExerciseForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const name = document.getElementById("newExerciseName").value.trim();
+      const routineId = document.getElementById("newExerciseRoutine").value;
+      const youtubeUrl = document.getElementById("newExerciseYoutube").value.trim();
+
+      if (!name || !routineId) return;
+
+      const idBase = name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      const id = idBase + "_" + Date.now().toString(36);
+
+      state.exercises.push({
+        id,
+        name,
+        routineId,
+        youtubeUrl: youtubeUrl || ""
+      });
+
+      saveData();
+      closeAddExerciseSheet();
+      state.currentRoutineId = routineId;
+      renderRoutineTabs();
+      renderExerciseList();
+    });
+  }
+
+  function setMainTab(tab) {
+    state.currentMainTab = tab;
+    const workoutsView = document.getElementById("workouts-view");
+    const historyView = document.getElementById("history-view");
+
+    if (tab === "workouts") {
+      workoutsView.style.display = "block";
+      historyView.style.display = "none";
+    } else {
+      workoutsView.style.display = "none";
+      historyView.style.display = "block";
+      renderHistory();
+    }
+
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tab);
+    });
+
+    // FAB only visible on workouts
+    document.getElementById("fabBtn").style.display = tab === "workouts" ? "flex" : "none";
+  }
+
+  // Init
+  document.addEventListener("DOMContentLoaded", () => {
+    loadData();
+    initEvents();
+    renderRoutineTabs();
+    renderExerciseList();
+    renderHistory();
+    setMainTab(state.currentMainTab || "workouts");
+  });
+})();
+</script>
+</body>
+</html>
